@@ -45,7 +45,8 @@ public class JsonTextFormatter : ITextFormatter
             {
                 logEvent.MessageTemplate,
                 logEvent.Properties,
-                RenderedMessage = logEvent.MessageTemplate.Text,
+                MessageTemplate = logEvent.MessageTemplate.Text,
+                RenderedMessage = logEvent.RenderMessage(),
                 Level = logEvent.Level.ToString(),
                 Exception = logEvent.Exception?.ToString(),
                 Hostname = hostname,
