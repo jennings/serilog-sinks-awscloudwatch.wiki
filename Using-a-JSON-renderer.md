@@ -23,47 +23,54 @@ var loggerConfig = new LoggerConfiguration()
     .WriteTo.AmazonCloudWatch(options, client);
 ```
 
-Create a custom rendering class, for example `JsonLogMessageRenderer.cs`, and base it on the following idea:
+Create a custom rendering class, for example `JsonTextFormatter.cs`, and base it on the following idea:
 
 ```cs
-public class JsonLogMessageRenderer : ILogEventRenderer
+public class JsonTextFormatter : ITextFormatter
 {
     // the cached host name which is part of every log message
     private readonly string hostname;
 
-    public JsonLogMessageRenderer()
+    public JsonTextFormatter()
     {
         hostname = Dns.GetHostName();
     }
 
-    public string RenderLogEvent(LogEvent logEvent)
+    public void Format(LogEvent logEvent, TextWriter textWriter)
     {
         try
         {
-            // try logging according to the preferred template
-            using (var writer = new StringWriter())
+            // create the message object
+            var message = new
             {
-                // flatten the message as a simpler option to look at it within the RenderedMessage property of the JSON file
-                logEvent.RenderMessage(writer);
+                logEvent.MessageTemplate,
+                logEvent.Properties,
+                RenderedMessage = logEvent.MessageTemplate.Text,
+                Level = logEvent.Level.ToString(),
+                Exception = logEvent.Exception?.ToString(),
+                Hostname = hostname,
+            };
 
-                // create the message object
-                var message = new {logEvent.MessageTemplate, logEvent.Properties, RenderedMessage = writer.ToString(), Level = logEvent.Level.ToString(), Exception = logEvent.Exception?.ToString(), Hostname = hostname};
-
-                // serialize the object as JSON
-                return JsonConvert.SerializeObject(message);
-            }
+            var json = JsonConvert.SerializeObject(message);
+            textWriter.Write(json);
         }
         catch (Exception exception)
         {
             try
             {
-                var message = new {RenderedMessage = "Failed to render log message.", MessageTemplate = logEvent.MessageTemplate.Text, Exception = exception.ToString()};
-                return JsonConvert.SerializeObject(message);
+                var message = new
+                {
+                    RenderedMessage = "Failed to render log message.",
+                    MessageTemplate = logEvent.MessageTemplate.Text,
+                    Exception = exception.ToString(),
+                };
+                var json = JsonConvert.SerializeObject(message);
+                textWriter.Write(json);
             }
             catch (Exception ex)
             {
                 // fallback to just return the fact that we were unable to render the log message
-                return "Unable to render log message. Reason was " + ex;
+                textWriter.Write("Unable to render log message. Reason was " + ex);
             }
         }
     }
