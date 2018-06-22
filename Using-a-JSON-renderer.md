@@ -10,7 +10,7 @@ In `Startup.cs`, configure the renderer like this:
 var options = new CloudWatchSinkOptions
 {
     LogGroupName = logGroupName,
-    LogEventRenderer = new JsonLogMessageRenderer()
+    TextFormatter = new JsonTextFormatter()
 };
 
 AmazonCloudWatchLogs client = new AmazonCloudWatchLogsClient(settings.GetAwsCredentials(), settings.GetRegionEndpoint());
